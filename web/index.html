@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Temperature Dashboard</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        table { border-collapse: collapse; margin-bottom: 20px; width: 60%; }
+        th, td { border: 1px solid #aaa; padding: 5px 10px; text-align: center; }
+        th { background-color: #eee; }
+        #current { font-weight: bold; color: #c00; }
+    </style>
+</head>
+<body>
+    <h1>Temperature Dashboard</h1>
+    <p>Current temperature: <span id="current">loading...</span> °C</p>
+
+    <h2>Hourly averages (last month)</h2>
+    <table id="hourly">
+        <thead><tr><th>Time</th><th>Value</th></tr></thead>
+        <tbody></tbody>
+    </table>
+
+    <h2>Daily averages (current year)</h2>
+    <table id="daily">
+        <thead><tr><th>Date</th><th>Value</th></tr></thead>
+        <tbody></tbody>
+    </table>
+
+    <script>
+    async function update() {
+        try {
+            // Current temperature
+            let cur = await fetch('/current'); 
+            document.getElementById('current').innerText = await cur.text();
+
+            // Hourly averages
+            let hourData = await (await fetch('/stats/hour')).json();
+            let hourTbody = document.querySelector('#hourly tbody');
+            hourTbody.innerHTML = '';
+            hourData.forEach(row => {
+                let tr = document.createElement('tr');
+                let ts = document.createElement('td'); ts.innerText = row.ts;
+                let val = document.createElement('td'); val.innerText = parseFloat(row.val).toFixed(2);
+                tr.append(ts, val);
+                hourTbody.appendChild(tr);
+            });
+
+            // Daily averages
+            let dayData = await (await fetch('/stats/day')).json();
+            let dayTbody = document.querySelector('#daily tbody');
+            dayTbody.innerHTML = '';
+            dayData.forEach(row => {
+                let tr = document.createElement('tr');
+                let ts = document.createElement('td'); ts.innerText = row.ts;
+                let val = document.createElement('td'); val.innerText = parseFloat(row.val).toFixed(2);
+                tr.append(ts, val);
+                dayTbody.appendChild(tr);
+            });
+        } catch(err) {
+            console.error("Update failed:", err);
+        }
+    }
+
+    setInterval(update, 2000); // update every 2 seconds
+    update();
+    </script>
+</body>
+</html>
